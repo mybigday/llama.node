@@ -801,7 +801,16 @@ json action_completion(const json &options) {
   const std::string grammar = opt_string(options, "grammar");
   bool has_grammar = !grammar.empty();
   if (has_grammar) {
-    params.sampling.grammar = {COMMON_GRAMMAR_TYPE_USER, grammar};
+    // A grammar returned by getFormattedChat starts at the generation prompt:
+    // TOOL_CALLS makes the sampler skip it. Other grammars describe the output
+    // alone, and with `messages` the grammar param is always the caller's own.
+    const bool from_chat_template =
+        opt<bool>(options, "grammar_from_chat_template", false) &&
+        !(options.contains("messages") && options.at("messages").is_array());
+    params.sampling.grammar = {from_chat_template
+                                   ? COMMON_GRAMMAR_TYPE_TOOL_CALLS
+                                   : COMMON_GRAMMAR_TYPE_USER,
+                               grammar};
   }
 
   const std::string json_schema = response_schema_string(options);
@@ -1144,6 +1153,7 @@ json action_formatted_chat(const json &payload) {
                {"chat_format", static_cast<int32_t>(chat_params.format)},
                {"grammar", chat_params.grammar},
                {"grammar_lazy", chat_params.grammar_lazy},
+               {"grammar_from_chat_template", !chat_params.grammar.empty()},
                {"grammar_triggers", triggers},
                {"generation_prompt", chat_params.generation_prompt},
                {"thinking_forced_open", false},

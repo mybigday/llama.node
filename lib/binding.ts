@@ -263,6 +263,11 @@ export type LlamaCompletionOptions = {
    * Used for PEG chat parsing and grammar prefill.
    */
   generation_prompt?: string
+  /**
+   * Chat format returned by getFormattedChat.
+   * Only needed when you manually pass a preformatted prompt to completion().
+   */
+  chat_format?: number
   /** Serialized PEG parser for chat output parsing (required for PEG format types) */
   chat_parser?: string
   prompt?: string
@@ -317,6 +322,11 @@ export type LlamaCompletionOptions = {
   stop?: string[]
   grammar?: string
   grammar_lazy?: boolean
+  /**
+   * Set when `grammar` comes from getFormattedChat, which starts at
+   * `generation_prompt`. Ignored with `messages`. Default: false
+   */
+  grammar_from_chat_template?: boolean
   grammar_triggers?: { type: number; value: string; token?: number }[]
   preserved_tokens?: string[]
   json_schema?: string
@@ -828,6 +838,8 @@ export type JinjaFormattedChatResult = {
   chat_format: number
   grammar: string
   grammar_lazy: boolean
+  /** Whether `grammar` is set; pass it on to completion() along with it */
+  grammar_from_chat_template: boolean
   grammar_triggers: Array<{
     type: number
     value: string

@@ -173,7 +173,16 @@ Napi::Value LlamaContext::QueueCompletion(const Napi::CallbackInfo &info) {
   auto grammar_from_params = get_option<std::string>(options, "grammar", "");
   auto has_grammar_set = !grammar_from_params.empty();
   if (has_grammar_set) {
-    params.sampling.grammar = {COMMON_GRAMMAR_TYPE_USER, grammar_from_params};
+    // A grammar returned by getFormattedChat starts at the generation prompt:
+    // TOOL_CALLS makes the sampler skip it. Other grammars describe the output
+    // alone, and with `messages` the grammar param is always the caller's own.
+    const bool from_chat_template =
+        get_option<bool>(options, "grammar_from_chat_template", false) &&
+        !(options.Has("messages") && options.Get("messages").IsArray());
+    params.sampling.grammar = {from_chat_template
+                                   ? COMMON_GRAMMAR_TYPE_TOOL_CALLS
+                                   : COMMON_GRAMMAR_TYPE_USER,
+                               grammar_from_params};
   }
 
   std::string json_schema_str = "";

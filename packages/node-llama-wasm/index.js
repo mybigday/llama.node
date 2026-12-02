@@ -1662,6 +1662,7 @@ const formatChatLocally = (modelInfo, messages, template, params = {}) => {
     chat_format: useGemmaTurns ? 2 : 0,
     grammar: '',
     grammar_lazy: false,
+    grammar_from_chat_template: false,
     grammar_triggers: [],
     generation_prompt: generationPrompt,
     thinking_forced_open: false,
