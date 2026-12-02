@@ -1,5 +1,5 @@
 diff --git a/src/llama.rn/vendor/llama.cpp/common/CMakeLists.txt b/src/llama.rn/vendor/llama.cpp/common/CMakeLists.txt
-index e38485ca..2c81fc75 100644
+index c454f6bb..592d483e 100644
 --- a/src/llama.rn/vendor/llama.cpp/common/CMakeLists.txt
 +++ b/src/llama.rn/vendor/llama.cpp/common/CMakeLists.txt
 @@ -187,7 +187,13 @@ if (LLAMA_LLGUIDANCE)
@@ -43,7 +43,7 @@ index a7e37057..ac919abc 100644
  
  analyze_reasoning::analyze_reasoning(const common_chat_template & tmpl, bool supports_tools)
 diff --git a/src/llama.rn/vendor/llama.cpp/common/chat.cpp b/src/llama.rn/vendor/llama.cpp/common/chat.cpp
-index 69ac9cf8..47ff0dcb 100644
+index be5fd996..94b5a201 100644
 --- a/src/llama.rn/vendor/llama.cpp/common/chat.cpp
 +++ b/src/llama.rn/vendor/llama.cpp/common/chat.cpp
 @@ -37,11 +37,22 @@ using json = common_json;
@@ -171,11 +171,11 @@ index fd332def..a077de6b 100644
              auto & entry = queue[tail];
              entry.is_end = true;
 diff --git a/src/llama.rn/vendor/llama.cpp/common/parsers/sources.cmake b/src/llama.rn/vendor/llama.cpp/common/parsers/sources.cmake
-index 97dd490e..9e8939cf 100644
+index 4d16a91b..ab176d53 100644
 --- a/src/llama.rn/vendor/llama.cpp/common/parsers/sources.cmake
 +++ b/src/llama.rn/vendor/llama.cpp/common/parsers/sources.cmake
-@@ -5,6 +5,7 @@ set(LLAMA_CHAT_PARSERS_SOURCES
-     ${CMAKE_CURRENT_LIST_DIR}/parsers.h
+@@ -6,6 +6,7 @@ set(LLAMA_CHAT_PARSERS_SOURCES
+     ${CMAKE_CURRENT_LIST_DIR}/apertus.cpp
      ${CMAKE_CURRENT_LIST_DIR}/cohere2moe.cpp
      ${CMAKE_CURRENT_LIST_DIR}/deepseek.cpp
 +    ${CMAKE_CURRENT_LIST_DIR}/function-gemma.cpp
@@ -183,7 +183,7 @@ index 97dd490e..9e8939cf 100644
      ${CMAKE_CURRENT_LIST_DIR}/gemma4.cpp
      ${CMAKE_CURRENT_LIST_DIR}/gigachat-v3.cpp
 diff --git a/src/llama.rn/vendor/llama.cpp/ggml/src/ggml-cpu/CMakeLists.txt b/src/llama.rn/vendor/llama.cpp/ggml/src/ggml-cpu/CMakeLists.txt
-index 8327c52e..c4db2024 100644
+index 172789bd..0edbdaee 100644
 --- a/src/llama.rn/vendor/llama.cpp/ggml/src/ggml-cpu/CMakeLists.txt
 +++ b/src/llama.rn/vendor/llama.cpp/ggml/src/ggml-cpu/CMakeLists.txt
 @@ -115,7 +115,7 @@ function(ggml_add_cpu_backend_variant_impl tag_name)
@@ -196,10 +196,10 @@ index 8327c52e..c4db2024 100644
              if (NOT GGML_ARM_MSVC)
                  check_cxx_compiler_flag(-mfp16-format=ieee GGML_COMPILER_SUPPORTS_FP16_FORMAT_I3E)
 diff --git a/src/llama.rn/vendor/llama.cpp/ggml/src/ggml-hexagon/ggml-hexagon.cpp b/src/llama.rn/vendor/llama.cpp/ggml/src/ggml-hexagon/ggml-hexagon.cpp
-index 7f90c0df..8a37e0a9 100644
+index cfa99b6d..d3c281e0 100644
 --- a/src/llama.rn/vendor/llama.cpp/ggml/src/ggml-hexagon/ggml-hexagon.cpp
 +++ b/src/llama.rn/vendor/llama.cpp/ggml/src/ggml-hexagon/ggml-hexagon.cpp
-@@ -3084,9 +3084,27 @@ static const char * ggml_backend_hexagon_device_get_description(ggml_backend_dev
+@@ -3214,9 +3214,27 @@ static const char * ggml_backend_hexagon_device_get_description(ggml_backend_dev
      GGML_UNUSED(dev);
  }
  
@@ -229,7 +229,7 @@ index 7f90c0df..8a37e0a9 100644
  
      GGML_UNUSED(dev);
  }
-@@ -3853,7 +3871,12 @@ static void ggml_hexagon_init(ggml_backend_reg * reg) {
+@@ -3996,7 +4014,12 @@ static void ggml_hexagon_init(ggml_backend_reg * reg) {
  #if defined(__ANDROID__)
      if (opt_arch < 75) {
          opt_ndev = 1;
@@ -244,10 +244,10 @@ index 7f90c0df..8a37e0a9 100644
  #endif
  
 diff --git a/src/llama.rn/vendor/llama.cpp/ggml/src/ggml-vulkan/CMakeLists.txt b/src/llama.rn/vendor/llama.cpp/ggml/src/ggml-vulkan/CMakeLists.txt
-index 791753a8..49ea751f 100644
+index d8fa6ef4..b4400f23 100644
 --- a/src/llama.rn/vendor/llama.cpp/ggml/src/ggml-vulkan/CMakeLists.txt
 +++ b/src/llama.rn/vendor/llama.cpp/ggml/src/ggml-vulkan/CMakeLists.txt
-@@ -165,7 +165,7 @@ if (Vulkan_FOUND)
+@@ -171,7 +171,7 @@ if (Vulkan_FOUND)
      endif()
  
      # Set up toolchain for host compilation whether cross-compiling or not
@@ -256,7 +256,7 @@ index 791753a8..49ea751f 100644
          if (GGML_VULKAN_SHADERS_GEN_TOOLCHAIN)
              set(HOST_CMAKE_TOOLCHAIN_FILE ${GGML_VULKAN_SHADERS_GEN_TOOLCHAIN})
          else()
-@@ -185,7 +185,7 @@ if (Vulkan_FOUND)
+@@ -191,7 +191,7 @@ if (Vulkan_FOUND)
  
      include(ExternalProject)
  
@@ -464,10 +464,10 @@ index fb41a961..6587883c 100644
              if (cond.empty()) {
                  throw std::runtime_error("#elif without #if");
 diff --git a/src/llama.rn/vendor/llama.cpp/src/llama-grammar.cpp b/src/llama.rn/vendor/llama.cpp/src/llama-grammar.cpp
-index 0ef01dbc..2e274032 100644
+index db00050c..741cd553 100644
 --- a/src/llama.rn/vendor/llama.cpp/src/llama-grammar.cpp
 +++ b/src/llama.rn/vendor/llama.cpp/src/llama-grammar.cpp
-@@ -98,7 +98,9 @@ static bool is_digit_char(char c) {
+@@ -99,7 +99,9 @@ static bool is_digit_char(char c) {
  }
  
  static bool is_word_char(char c) {
@@ -478,7 +478,7 @@ index 0ef01dbc..2e274032 100644
  }
  
  static std::pair<uint32_t, const char *> parse_hex(const char * src, int size) {
-@@ -446,7 +448,19 @@ const char * llama_grammar_parser::parse_alternates(
+@@ -506,7 +508,19 @@ const char * llama_grammar_parser::parse_alternates(
          uint32_t            depth) {
      llama_grammar_rule rule;
      const char * pos = parse_sequence(src, rule_name, rule, is_nested, depth);
@@ -500,10 +500,10 @@ index 0ef01dbc..2e274032 100644
          pos = parse_space(pos + 1, true);
          pos = parse_sequence(pos, rule_name, rule, is_nested, depth);
 diff --git a/src/llama.rn/vendor/llama.cpp/src/models/deepseek41.cpp b/src/llama.rn/vendor/llama.cpp/src/models/deepseek41.cpp
-index 96de9041..ae4ba29f 100644
+index dccb067c..abd9de14 100644
 --- a/src/llama.rn/vendor/llama.cpp/src/models/deepseek41.cpp
 +++ b/src/llama.rn/vendor/llama.cpp/src/models/deepseek41.cpp
-@@ -551,7 +551,7 @@ ggml_tensor * llama_model_deepseek41::graph::build_attention41(
+@@ -553,7 +553,7 @@ ggml_tensor * llama_model_deepseek41::graph::build_attention41(
              const int64_t n_tok = nt/n_stream;
              GGML_ASSERT(ci.kq_mask->ne[1] == n_tok);
              const int64_t chunk = fused_idx ? n_tok :

@@ -115,6 +115,7 @@ exports[`completion with tools 1`] = `
   "generation_prompt": "<|im_start|>assistant
 ",
   "grammar": Any<String>,
+  "grammar_from_chat_template": true,
   "grammar_lazy": true,
   "grammar_triggers": [
     {

@@ -322,13 +322,19 @@ LlamaContext::LlamaContext(const Napi::CallbackInfo &info) try
   params.rope_freq_base = get_option<float>(options, "rope_freq_base", 0.0f);
   params.rope_freq_scale = get_option<float>(options, "rope_freq_scale", 0.0f);
 
+  // Keep LLAMA_LOAD_MODE_AUTO (mmap unless a device cannot use it) unless
+  // use_mmap is given or use_mlock is set
+  const bool has_use_mmap =
+      options.Has("use_mmap") && !is_nil(options.Get("use_mmap"));
   const bool use_mlock = get_option<bool>(options, "use_mlock", false);
-  const bool use_mmap = get_option<bool>(options, "use_mmap", true);
-  params.load_mode = use_mmap
-                         ? (use_mlock ? LLAMA_LOAD_MODE_MMAP_MLOCK
-                                      : LLAMA_LOAD_MODE_MMAP)
-                         : (use_mlock ? LLAMA_LOAD_MODE_MLOCK
-                                      : LLAMA_LOAD_MODE_NONE);
+  if (has_use_mmap || use_mlock) {
+    const bool use_mmap = get_option<bool>(options, "use_mmap", true);
+    params.load_mode = use_mmap
+                           ? (use_mlock ? LLAMA_LOAD_MODE_MMAP_MLOCK
+                                        : LLAMA_LOAD_MODE_MMAP)
+                           : (use_mlock ? LLAMA_LOAD_MODE_MLOCK
+                                        : LLAMA_LOAD_MODE_NONE);
+  }
   params.no_extra_bufts = get_option<bool>(options, "no_extra_bufts", false);
   params.numa =
       static_cast<ggml_numa_strategy>(get_option<uint32_t>(options, "numa", 0));
@@ -841,6 +847,8 @@ Napi::Value LlamaContext::GetFormattedChat(const Napi::CallbackInfo &info) {
     result.Set("grammar", chatParams.grammar);
     // grammar_lazy: boolean
     result.Set("grammar_lazy", chatParams.grammar_lazy);
+    // grammar_from_chat_template: boolean
+    result.Set("grammar_from_chat_template", !chatParams.grammar.empty());
     // grammar_triggers: [{ value: string, token: number }]
     Napi::Array grammar_triggers = Napi::Array::New(env);
     for (size_t i = 0; i < chatParams.grammar_triggers.size(); i++) {
@@ -962,7 +970,16 @@ Napi::Value LlamaContext::Completion(const Napi::CallbackInfo &info) {
   auto grammar_from_params = get_option<std::string>(options, "grammar", "");
   auto has_grammar_set = !grammar_from_params.empty();
   if (has_grammar_set) {
-    params.sampling.grammar = {COMMON_GRAMMAR_TYPE_USER, grammar_from_params};
+    // A grammar returned by getFormattedChat starts at the generation prompt:
+    // TOOL_CALLS makes the sampler skip it. Other grammars describe the output
+    // alone, and with `messages` the grammar param is always the caller's own.
+    const bool from_chat_template =
+        get_option<bool>(options, "grammar_from_chat_template", false) &&
+        !(options.Has("messages") && options.Get("messages").IsArray());
+    params.sampling.grammar = {from_chat_template
+                                   ? COMMON_GRAMMAR_TYPE_TOOL_CALLS
+                                   : COMMON_GRAMMAR_TYPE_USER,
+                               grammar_from_params};
   }
 
   std::string json_schema_str = "";

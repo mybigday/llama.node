@@ -150,6 +150,71 @@ test('completion with response_format', async () => {
   await model.release()
 })
 
+test('chat template grammar starts after the generation prompt', async () => {
+  const model = await loadModel({
+    model: path.resolve(__dirname, './Qwen3-0.6B-Q6_K.gguf'),
+    n_ctx: 512,
+    n_gpu_layers: 0,
+  })
+  try {
+    const messages = [
+      { role: 'user' as const, content: 'Reply with the name Merve as JSON.' },
+    ]
+    const response_format = {
+      type: 'json_schema' as const,
+      json_schema: {
+        schema: {
+          type: 'object',
+          properties: { name: { type: 'string' } },
+          required: ['name'],
+        },
+        strict: true,
+      },
+    }
+    const sampling = { temperature: 0, seed: 0, n_predict: 32 }
+
+    // Thinking disabled: the template closes the thinking block in the
+    // generation prompt, which the grammar has to accept as well
+    for (const enable_thinking of [true, false]) {
+      const chat = model.getFormattedChat(messages, undefined, {
+        response_format,
+        enable_thinking,
+      }) as JinjaFormattedChatResult
+      expect(chat.grammar).not.toBe('')
+      expect(chat.grammar_from_chat_template).toBe(true)
+
+      // A formatted chat can be passed on to a completion as it is
+      const formatted = await model.completion({
+        ...sampling,
+        prompt: chat.prompt,
+        grammar: chat.grammar,
+        grammar_from_chat_template: chat.grammar_from_chat_template,
+        generation_prompt: chat.generation_prompt,
+        chat_format: chat.chat_format,
+        chat_parser: chat.chat_parser,
+      })
+      expect(formatted.text).not.toContain('<|im_start|>')
+      expect(typeof JSON.parse(formatted.content ?? '').name).toBe('string')
+
+      const result = await model.completion({
+        ...sampling,
+        messages,
+        response_format,
+        enable_thinking,
+      })
+      expect(result.text).not.toContain('<|im_start|>')
+      expect(typeof JSON.parse(result.content ?? '').name).toBe('string')
+    }
+
+    expect(
+      (model.getFormattedChat(messages) as JinjaFormattedChatResult)
+        .grammar_from_chat_template,
+    ).toBe(false)
+  } finally {
+    await model.release()
+  }
+}, 60000)
+
 test('completion with tools', async () => {
   const model = await loadModel({
     model: path.resolve(__dirname, './Qwen3-0.6B-Q6_K.gguf'),
