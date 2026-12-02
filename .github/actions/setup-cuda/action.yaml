@@ -1,7 +1,7 @@
 name: Setup CUDA
 description: >
   Installs the parts of the CUDA toolkit that a ggml-cuda build uses on Windows
-  (compiler, runtime, CCCL and NVTX headers, cuBLAS headers and import libraries,
+  (compiler, runtime, CCCL, NVTX and NVML headers, cuBLAS headers and import libraries,
   MSBuild integration) from NVIDIA's redistributable archives. Takes half a
   minute, where the full installer takes ten.
 

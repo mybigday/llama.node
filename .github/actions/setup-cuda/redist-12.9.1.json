@@ -2,7 +2,7 @@
   "release": "12.9.1",
   "toolkit": "12.9",
   "source": "https://developer.download.nvidia.com/compute/cuda/redist/",
-  "note": "cuda_nvtx is not optional: the CUB headers in cuda_cccl compile NVTX ranges into their algorithms when <nvtx3/nvToolsExt.h> exists, as it does after the full CUDA installer.",
+  "note": "cuda_nvtx is not optional: the CUB headers in cuda_cccl compile NVTX ranges into their algorithms when <nvtx3/nvToolsExt.h> exists, as it does after the full CUDA installer. cuda_nvml_dev provides nvml.h, which ggml-cuda includes since b12910 (nvml.dll itself is loaded at runtime from the driver).",
   "archives": [
     {
       "component": "cuda_nvcc",
@@ -27,6 +27,12 @@
       "version": "12.9.79",
       "path": "cuda_nvtx/windows-x86_64/cuda_nvtx-windows-x86_64-12.9.79-archive.zip",
       "sha256": "b9d506ce9ba056bf171b60e9dada06fb3d8bed5453a6399d0541960bf9b81659"
+    },
+    {
+      "component": "cuda_nvml_dev",
+      "version": "12.9.79",
+      "path": "cuda_nvml_dev/windows-x86_64/cuda_nvml_dev-windows-x86_64-12.9.79-archive.zip",
+      "sha256": "1894b70c5487a739c740929263fa3fbca80e53790647abc02b74eac024b97be8"
     },
     {
       "component": "libcublas",
