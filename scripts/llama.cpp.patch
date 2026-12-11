@@ -43,7 +43,7 @@ index a7e37057..ac919abc 100644
  
  analyze_reasoning::analyze_reasoning(const common_chat_template & tmpl, bool supports_tools)
 diff --git a/src/llama.rn/vendor/llama.cpp/common/chat.cpp b/src/llama.rn/vendor/llama.cpp/common/chat.cpp
-index be5fd996..94b5a201 100644
+index 9ae5e9ef..68c23c8a 100644
 --- a/src/llama.rn/vendor/llama.cpp/common/chat.cpp
 +++ b/src/llama.rn/vendor/llama.cpp/common/chat.cpp
 @@ -37,11 +37,22 @@ using json = common_json;
@@ -171,7 +171,7 @@ index fd332def..a077de6b 100644
              auto & entry = queue[tail];
              entry.is_end = true;
 diff --git a/src/llama.rn/vendor/llama.cpp/common/parsers/sources.cmake b/src/llama.rn/vendor/llama.cpp/common/parsers/sources.cmake
-index 4d16a91b..ab176d53 100644
+index 9a7b66ea..44afd89b 100644
 --- a/src/llama.rn/vendor/llama.cpp/common/parsers/sources.cmake
 +++ b/src/llama.rn/vendor/llama.cpp/common/parsers/sources.cmake
 @@ -6,6 +6,7 @@ set(LLAMA_CHAT_PARSERS_SOURCES
@@ -196,7 +196,7 @@ index 172789bd..0edbdaee 100644
              if (NOT GGML_ARM_MSVC)
                  check_cxx_compiler_flag(-mfp16-format=ieee GGML_COMPILER_SUPPORTS_FP16_FORMAT_I3E)
 diff --git a/src/llama.rn/vendor/llama.cpp/ggml/src/ggml-hexagon/ggml-hexagon.cpp b/src/llama.rn/vendor/llama.cpp/ggml/src/ggml-hexagon/ggml-hexagon.cpp
-index cfa99b6d..d3c281e0 100644
+index 62904e5a..ea71138f 100644
 --- a/src/llama.rn/vendor/llama.cpp/ggml/src/ggml-hexagon/ggml-hexagon.cpp
 +++ b/src/llama.rn/vendor/llama.cpp/ggml/src/ggml-hexagon/ggml-hexagon.cpp
 @@ -3214,9 +3214,27 @@ static const char * ggml_backend_hexagon_device_get_description(ggml_backend_dev
@@ -500,10 +500,10 @@ index db00050c..741cd553 100644
          pos = parse_space(pos + 1, true);
          pos = parse_sequence(pos, rule_name, rule, is_nested, depth);
 diff --git a/src/llama.rn/vendor/llama.cpp/src/models/deepseek41.cpp b/src/llama.rn/vendor/llama.cpp/src/models/deepseek41.cpp
-index dccb067c..abd9de14 100644
+index 8011859a..040f0f22 100644
 --- a/src/llama.rn/vendor/llama.cpp/src/models/deepseek41.cpp
 +++ b/src/llama.rn/vendor/llama.cpp/src/models/deepseek41.cpp
-@@ -553,7 +553,7 @@ ggml_tensor * llama_model_deepseek41::graph::build_attention41(
+@@ -719,7 +719,7 @@ ggml_tensor * llama_model_deepseek41::graph::build_attention41(
              const int64_t n_tok = nt/n_stream;
              GGML_ASSERT(ci.kq_mask->ne[1] == n_tok);
              const int64_t chunk = fused_idx ? n_tok :
@@ -512,3 +512,18 @@ index dccb067c..abd9de14 100644
  
              const int32_t cand_src = hparams.dsv41_cand_src;
              const bool    pick_blk = cand_src == il && cand_pin;              // level one: pick the candidate blocks
+diff --git a/src/llama.rn/vendor/llama.cpp/tools/mtmd/mtmd-graph.cpp b/src/llama.rn/vendor/llama.cpp/tools/mtmd/mtmd-graph.cpp
+index 6d0a19f6..63f6e6a7 100644
+--- a/src/llama.rn/vendor/llama.cpp/tools/mtmd/mtmd-graph.cpp
++++ b/src/llama.rn/vendor/llama.cpp/tools/mtmd/mtmd-graph.cpp
+@@ -687,8 +687,8 @@ ggml_tensor * mtmd_graph::build_stack(ggml_tensor * cur, int32_t stack_factor, i
+     int64_t total_elements = ggml_nelements(cur);
+     int64_t stride = n_embed * stack_factor;
+ 
+-    // Calculate padded length
+-    int64_t padded_len = GGML_PAD(total_elements, stride);
++    // Calculate padded length (GGML_PAD needs a power of two, stride is not one)
++    int64_t padded_len = (total_elements + stride - 1) / stride * stride;
+     int64_t pad = padded_len - total_elements;
+ 
+     if (pad > 0) {

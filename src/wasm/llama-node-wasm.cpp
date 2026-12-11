@@ -581,6 +581,10 @@ common_params params_from_load_options(const json &options) {
   params.load_mode = opt<bool>(options, "use_mmap", true)
                          ? LLAMA_LOAD_MODE_MMAP
                          : LLAMA_LOAD_MODE_NONE;
+  const std::string lazy_mode = opt_string(options, "lazy_mode", "auto");
+  params.lazy_mode = lazy_mode == "on"    ? LLAMA_LAZY_MODE_ON
+                     : lazy_mode == "off" ? LLAMA_LAZY_MODE_OFF
+                                          : LLAMA_LAZY_MODE_AUTO;
   params.no_extra_bufts = opt<bool>(options, "no_extra_bufts", false);
   apply_speculative_options_json(options, params);
 
