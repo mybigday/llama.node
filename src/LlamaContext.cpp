@@ -335,6 +335,11 @@ LlamaContext::LlamaContext(const Napi::CallbackInfo &info) try
                            : (use_mlock ? LLAMA_LOAD_MODE_MLOCK
                                         : LLAMA_LOAD_MODE_NONE);
   }
+  // Lazy tensors need mmap; llama.cpp falls back to a full read without it
+  const auto lazy_mode = get_option<std::string>(options, "lazy_mode", "auto");
+  params.lazy_mode = lazy_mode == "on"    ? LLAMA_LAZY_MODE_ON
+                     : lazy_mode == "off" ? LLAMA_LAZY_MODE_OFF
+                                          : LLAMA_LAZY_MODE_AUTO;
   params.no_extra_bufts = get_option<bool>(options, "no_extra_bufts", false);
   params.numa =
       static_cast<ggml_numa_strategy>(get_option<uint32_t>(options, "numa", 0));

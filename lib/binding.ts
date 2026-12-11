@@ -135,6 +135,12 @@ export type LlamaModelOptions = {
   main_gpu?: number
   use_mlock?: boolean
   use_mmap?: boolean
+  /**
+   * Read tensors llama.cpp marks lazy (e.g. Gemma 4 per-layer embeddings) from
+   * the file on demand. `auto` (llama.cpp default) does it only for tensors
+   * over 4 GiB. Requires mmap. Default: `auto`
+   */
+  lazy_mode?: 'on' | 'auto' | 'off'
   vocab_only?: boolean
   /**
    * Disable extra buffer types for weight repacking.
