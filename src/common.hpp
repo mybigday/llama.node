@@ -418,6 +418,9 @@ static void apply_sampling_options(
   };
 
   sampling.temp = opt_f("temperature", LLAMA_MODEL_META_KEY_SAMPLING_TEMP, 0.80f);
+  sampling.dynatemp_range = get_option<float>(options, "dynatemp_range", 0.00f);
+  sampling.dynatemp_exponent =
+      get_option<float>(options, "dynatemp_exponent", 1.00f);
   sampling.top_k = opt_i("top_k", LLAMA_MODEL_META_KEY_SAMPLING_TOP_K, 40);
   sampling.top_p = opt_f("top_p", LLAMA_MODEL_META_KEY_SAMPLING_TOP_P, 0.95f);
   sampling.min_p = opt_f("min_p", LLAMA_MODEL_META_KEY_SAMPLING_MIN_P, 0.05f);

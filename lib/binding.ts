@@ -4,6 +4,7 @@ import type {
   TTSCompletionParams,
   TTSSpeakerInfo,
 } from './tts'
+import type { ASRCapabilities, NativeASRPrompt } from './asr'
 
 export type NativeTTSCapabilities = TTSCapabilities
 
@@ -288,6 +289,14 @@ export type LlamaCompletionOptions = {
    * to llama.node's defaults.
    */
   temperature?: number
+  /**
+   * Dynamic temperature: the final temperature is between
+   * `max(0, temperature - dynatemp_range)` and `temperature + dynatemp_range`,
+   * depending on the entropy of the candidates. Default: `0`, disabled.
+   */
+  dynatemp_range?: number
+  /** How the entropy maps to the dynamic temperature. Default: `1` */
+  dynatemp_exponent?: number
   top_k?: number
   top_p?: number
   min_p?: number
@@ -981,6 +990,21 @@ export interface LlamaContext {
     vision: boolean
     audio: boolean
   }
+
+  /**
+   * How this context transcribes speech; throws without an audio projector
+   */
+  getASRCapabilities(): ASRCapabilities
+
+  /**
+   * Get the chat turn of the model's transcription prompt
+   * @param audio Audio file path or `data:` URI, only read when the prompt depends on its length
+   * @param params Language code, and context or instruction for the model
+   */
+  getASRPrompt(
+    audio: string,
+    params?: { language?: string; prompt?: string },
+  ): NativeASRPrompt
 
   /**
    * Release multimodal support

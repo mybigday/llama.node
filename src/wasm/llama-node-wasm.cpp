@@ -685,6 +685,9 @@ void apply_sampling_options(common_params &params, const json &options) {
       options, "n_predict",
       opt<int32_t>(options, "max_tokens", opt<int32_t>(options, "max_length", -1)));
   params.sampling.temp = opt<float>(options, "temperature", 0.80f);
+  params.sampling.dynatemp_range = opt<float>(options, "dynatemp_range", 0.0f);
+  params.sampling.dynatemp_exponent =
+      opt<float>(options, "dynatemp_exponent", 1.0f);
   params.sampling.top_k = opt<int32_t>(options, "top_k", 40);
   params.sampling.top_p = opt<float>(options, "top_p", 0.95f);
   params.sampling.min_p = opt<float>(options, "min_p", 0.05f);
@@ -1315,6 +1318,16 @@ json action_init_multimodal(const json &payload) {
   return ok({{"support", multimodal_support_json()}});
 }
 
+json action_asr_prompt(const json &payload) {
+  require_context();
+  const auto preset = g_ctx->getASRPrompt(opt_string(payload, "audio"),
+                                          opt_string(payload, "language"),
+                                          opt_string(payload, "prompt"));
+  return ok({{"system", preset.system},
+             {"user", preset.user},
+             {"media_first", preset.media_first}});
+}
+
 } // namespace
 
 extern "C" {
@@ -1396,6 +1409,14 @@ const char *llama_node_wasm_action(const char *action_c,
     }
     if (action == "get_multimodal_support") {
       return set_result(ok({{"support", multimodal_support_json()}}));
+    }
+    if (action == "asr_capabilities") {
+      require_context();
+      return set_result(ok(
+          {{"maxSegmentSeconds", g_ctx->getASRCapabilities().max_segment_seconds}}));
+    }
+    if (action == "asr_prompt") {
+      return set_result(action_asr_prompt(payload));
     }
     if (action == "release_multimodal") {
       require_context();

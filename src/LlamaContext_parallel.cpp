@@ -398,8 +398,9 @@ Napi::Value LlamaContext::QueueCompletion(const Napi::CallbackInfo &info) {
   // Handle reasoning format
   common_reasoning_format reasoning_format_enum = common_reasoning_format_from_name(reasoning_format);
 
-  // Tokenize prompt
-  auto tokenize_result = _rn_ctx->tokenize(prompt, media_paths);
+  // Tokenize as completion() does, so the prompt keeps its BOS
+  auto tokenize_result =
+      _rn_ctx->tokenize(prompt, media_paths, /* add_special= */ true);
 
   // Create callback wrapper
   std::shared_ptr<ManagedThreadSafeFunction> tsfn_holder;

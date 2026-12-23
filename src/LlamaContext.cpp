@@ -212,6 +212,8 @@ void LlamaContext::Init(Napi::Env env, Napi::Object &exports) try {
        Method<&LlamaContext::ToggleNativeLog>("toggleNativeLog"),
        Method<&LlamaContext::GetBackendDevicesInfo>("getBackendDevicesInfo"),
        Method<&LlamaContext::GetMultimodalSupport>("getMultimodalSupport"),
+       Method<&LlamaContext::GetASRCapabilities>("getASRCapabilities"),
+       Method<&LlamaContext::GetASRPrompt>("getASRPrompt"),
        Method<&LlamaContext::InitVocoder>("initVocoder"),
        Method<&LlamaContext::ReleaseVocoder>("releaseVocoder"),
        Method<&LlamaContext::IsVocoderEnabled>("isVocoderEnabled"),
@@ -1594,6 +1596,59 @@ Napi::Value LlamaContext::GetMultimodalSupport(const Napi::CallbackInfo &info) {
 // releaseMultimodal(): void
 void LlamaContext::ReleaseMultimodal(const Napi::CallbackInfo &info) {
   _rn_ctx->releaseMultimodal();
+}
+
+// getASRCapabilities(): { maxSegmentSeconds: number }
+Napi::Value LlamaContext::GetASRCapabilities(const Napi::CallbackInfo &info) {
+  Napi::Env env = info.Env();
+  if (!_rn_ctx) {
+    Napi::TypeError::New(env, "Context is disposed")
+        .ThrowAsJavaScriptException();
+    return env.Undefined();
+  }
+  try {
+    const auto caps = _rn_ctx->getASRCapabilities();
+    auto result = Napi::Object::New(env);
+    result.Set("maxSegmentSeconds",
+               Napi::Number::New(env, caps.max_segment_seconds));
+    return result;
+  } catch (const std::exception &e) {
+    Napi::Error::New(env, e.what()).ThrowAsJavaScriptException();
+    return env.Undefined();
+  }
+}
+
+// getASRPrompt(audio: string, params?: { language?: string, prompt?: string }):
+//   { system: string, user: string, media_first: boolean }
+Napi::Value LlamaContext::GetASRPrompt(const Napi::CallbackInfo &info) {
+  Napi::Env env = info.Env();
+  if (info.Length() < 1 || !info[0].IsString()) {
+    Napi::TypeError::New(env, "audio parameter is required")
+        .ThrowAsJavaScriptException();
+    return env.Undefined();
+  }
+  if (!_rn_ctx) {
+    Napi::TypeError::New(env, "Context is disposed")
+        .ThrowAsJavaScriptException();
+    return env.Undefined();
+  }
+  const auto audio = info[0].ToString().Utf8Value();
+  auto options = info.Length() > 1 && info[1].IsObject()
+                     ? info[1].As<Napi::Object>()
+                     : Napi::Object::New(env);
+  const auto language = get_option<std::string>(options, "language", "");
+  const auto prompt = get_option<std::string>(options, "prompt", "");
+  try {
+    const auto preset = _rn_ctx->getASRPrompt(audio, language, prompt);
+    auto result = Napi::Object::New(env);
+    result.Set("system", Napi::String::New(env, preset.system));
+    result.Set("user", Napi::String::New(env, preset.user));
+    result.Set("media_first", Napi::Boolean::New(env, preset.media_first));
+    return result;
+  } catch (const std::exception &e) {
+    Napi::Error::New(env, e.what()).ThrowAsJavaScriptException();
+    return env.Undefined();
+  }
 }
 
 // Throws a JS error when no vocoder is loaded.
