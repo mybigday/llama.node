@@ -23,7 +23,8 @@ import type {
 } from './binding'
 import { BUILD_NUMBER, BUILD_COMMIT } from './version'
 import { LlamaParallelAPI } from './parallel'
-import { formatMediaChat } from './utils'
+import { formatMediaChat, MTMD_DEFAULT_MEDIA_MARKER } from './utils'
+import type { ASRCapabilities, ASRCompletionParams } from './asr'
 import type {
   TTSCapabilities,
   TTSCompletionParams,
@@ -32,6 +33,7 @@ import type {
 
 export * from './binding'
 export { LlamaParallelAPI }
+export type { ASRCapabilities, ASRCompletionParams } from './asr'
 export type {
   TTSCapabilities,
   TTSCompletionParams,
@@ -365,6 +367,99 @@ class LlamaContextWrapper {
     audio: boolean
   } {
     return this.ctx.getMultimodalSupport()
+  }
+
+  /**
+   * How this context transcribes speech; needs an audio projector
+   * (`initMultimodal`). Rejects when audio input is not enabled.
+   */
+  async getASRCapabilities(): Promise<ASRCapabilities> {
+    return this.ctx.getASRCapabilities()
+  }
+
+  /**
+   * Format a speech-to-text request (e.g. Qwen3-ASR, Cohere Transcribe) for
+   * `completion()` / `parallel.completion()`, the way llama.cpp's server
+   * `/v1/audio/transcriptions` builds it from the model's ASR preset:
+   *
+   * ```ts
+   * const { completionParams } = await ctx.getFormattedASRCompletion({ audio })
+   * const { content } = await ctx.completion({ ...completionParams, temperature: 0 })
+   * ```
+   *
+   * The result's `content` is the transcript; what the model reports besides
+   * it (e.g. Qwen3-ASR's detected language) is in `reasoning_content`. Some
+   * models start the transcript with a space; trim it if needed.
+   *
+   * Long audio on an encoder-decoder model is the caller's to split, see
+   * `getASRCapabilities().maxSegmentSeconds`.
+   *
+   * - `audio` — a file path (`file://` accepted) or a `data:` URI (wav / mp3).
+   * - `language` — language code, e.g. `'en'`; models that detect the
+   *   language ignore it or take it as a hint.
+   * - `prompt` — context such as names and terms for models that take it;
+   *   for the others, it replaces the model's default instruction. Cohere
+   *   Transcribe takes neither and ignores it.
+   */
+  async getFormattedASRCompletion(options: {
+    audio: string
+    language?: string
+    prompt?: string
+  }): Promise<{
+    prompt: string
+    media_paths: string[]
+    completionParams: ASRCompletionParams
+  }> {
+    const audio = options.audio.replace(/^file:\/\//, '')
+    const preset = this.ctx.getASRPrompt(audio, {
+      language: options.language,
+      prompt: options.prompt,
+    })
+
+    // Same part type as llama.cpp's server: a 'text' part would be joined to
+    // the instruction with a newline.
+    const marker = { type: 'media_marker', text: MTMD_DEFAULT_MEDIA_MARKER }
+    const text = preset.user ? [{ type: 'text', text: preset.user }] : []
+    const messages: ChatMessage[] = []
+    if (preset.system) messages.push({ role: 'system', content: preset.system })
+    messages.push({
+      role: 'user',
+      content: preset.media_first ? [marker, ...text] : [...text, marker],
+    })
+
+    const formatted = this.getFormattedChat(messages, undefined, {
+      reasoning_format: 'auto',
+    })
+    const completionParams: ASRCompletionParams = {
+      prompt: formatted.prompt,
+      media_paths: [audio],
+      reasoning_format: 'auto',
+    }
+    if (formatted.type === 'jinja') {
+      Object.assign(completionParams, {
+        chat_format: formatted.chat_format,
+        chat_parser: formatted.chat_parser,
+        generation_prompt: formatted.generation_prompt,
+        thinking_forced_open: formatted.thinking_forced_open,
+        thinking_start_tag: formatted.thinking_start_tag,
+        thinking_end_tag: formatted.thinking_end_tag,
+        preserved_tokens: formatted.preserved_tokens,
+        stop: formatted.additional_stops,
+      })
+      if (formatted.grammar) {
+        Object.assign(completionParams, {
+          grammar: formatted.grammar,
+          grammar_lazy: formatted.grammar_lazy,
+          grammar_from_chat_template: true,
+          grammar_triggers: formatted.grammar_triggers,
+        })
+      }
+    }
+    return {
+      prompt: completionParams.prompt,
+      media_paths: completionParams.media_paths,
+      completionParams,
+    }
   }
 
   /**

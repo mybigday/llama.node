@@ -35,6 +35,22 @@ describe('Parallel Decoding', () => {
     }
   })
 
+  test('queued completion evaluates the same prompt tokens as completion', async () => {
+    const options = {
+      prompt: 'Once upon a time',
+      temperature: 0,
+      xtc_probability: 0, // random otherwise
+      n_predict: 4,
+    }
+    const single = await context.completion(options)
+    await context.parallel.enable({ n_parallel: 1 })
+    const { promise } = await context.parallel.completion(options)
+    const queued = await promise
+    // The BOS token included
+    expect(queued.timings.prompt_n).toBe(single.timings.prompt_n)
+    expect(queued.text).toBe(single.text)
+  })
+
   describe('Parallel Mode Management', () => {
     test('should enable parallel mode with default settings', async () => {
       const enabled = await context.parallel.enable()

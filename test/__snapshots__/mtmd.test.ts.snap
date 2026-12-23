@@ -21,9 +21,9 @@ What is the content of this audio?
 exports[`multimodal with images 1`] = `
 {
   "bitmap_hashes": [
-    "source:848984200801287295",
-    "chunk:1:64:848984200801287295",
-    "chunk:1:64:848984200801287295",
+    "source:15782408925478682745",
+    "chunk:1:64:15782408925478682745",
+    "chunk:1:64:15782408925478682745",
   ],
   "chunk_pos": [
     0,

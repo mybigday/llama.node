@@ -115,6 +115,31 @@ answers.is_ordering.noul // probability of true
 
 See [`examples/decision.mjs`](examples/decision.mjs).
 
+## Speech-to-Text (ASR)
+
+For speech recognition models (e.g. [Qwen3-ASR](https://huggingface.co/ggml-org/Qwen3-ASR-0.6B-GGUF),
+[Cohere Transcribe](https://huggingface.co/ggml-org/cohere-transcribe-2.0-nano-GGUF)),
+`getFormattedASRCompletion()` builds the model's own transcription prompt. Pass
+its `completionParams` to `completion()` or `parallel.completion()`:
+
+```js
+await context.initMultimodal({ path: 'path/to/mmproj.gguf' })
+
+const { completionParams } = await context.getFormattedASRCompletion({
+  audio: 'path/to/audio.wav', // or a data: URI (wav / mp3)
+  language: 'en', // optional
+  prompt: 'Names: Kennedy', // optional context (or instruction, depending on the model)
+})
+const result = await context.completion({ ...completionParams, temperature: 0 })
+result.content // transcript
+result.reasoning_content // extra output, e.g. Qwen3-ASR's detected language
+```
+
+Some models take at most `(await context.getASRCapabilities()).maxSegmentSeconds`
+of audio per request (0: no limit); split longer audio first. Encoder-decoder
+models such as Cohere Transcribe run on one parallel slot only
+(`parallel.enable({ n_parallel: 1 })`).
+
 ## Text-to-Speech (TTS) — Experimental
 
 TTS is backed by [codec.cpp](https://github.com/mybigday/codec.cpp) (vendored

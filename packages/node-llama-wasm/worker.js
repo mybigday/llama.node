@@ -103,6 +103,10 @@ const callMethod = async (id, method, args) => {
     case 'releaseMultimodal':
       requireContext().releaseMultimodal()
       return undefined
+    case 'getASRCapabilities':
+      return requireContext().getASRCapabilities()
+    case 'getFormattedASRCompletion':
+      return requireContext().getFormattedASRCompletion(args[0])
     case 'clearCache':
       requireContext().clearCache(args[0])
       return undefined

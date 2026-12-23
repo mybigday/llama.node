@@ -164,11 +164,20 @@ export type LlamaCompletionOptions = {
   thinking_end_tag?: string
   add_generation_prompt?: boolean
   generation_prompt?: string
+  chat_format?: number
   chat_parser?: string
   prompt?: string
   prefill_text?: string
   media_paths?: LlamaMediaSource | LlamaMediaSource[]
   temperature?: number
+  /**
+   * Dynamic temperature: the final temperature is between
+   * `max(0, temperature - dynatemp_range)` and `temperature + dynatemp_range`,
+   * depending on the entropy of the candidates. Default: `0`, disabled.
+   */
+  dynatemp_range?: number
+  /** How the entropy maps to the dynamic temperature. Default: `1` */
+  dynatemp_exponent?: number
   top_k?: number
   top_p?: number
   min_p?: number
@@ -565,6 +574,41 @@ export type FormattedChatResult =
       media_paths?: string[]
     } & Record<string, any>)
 
+/** How a context transcribes speech, from `getASRCapabilities()`. */
+export type ASRCapabilities = {
+  /**
+   * Longest audio, in seconds, one request takes; longer audio is rejected
+   * and is the caller's to split. 0 when any length works.
+   */
+  maxSegmentSeconds: number
+}
+
+/**
+ * The `completion()` parameters a transcription needs, as
+ * `getFormattedASRCompletion` reports them. Sampling and `n_predict` are the
+ * caller's.
+ */
+export type ASRCompletionParams = Pick<
+  LlamaCompletionOptions,
+  | 'chat_format'
+  | 'chat_parser'
+  | 'reasoning_format'
+  | 'generation_prompt'
+  | 'thinking_forced_open'
+  | 'thinking_start_tag'
+  | 'thinking_end_tag'
+  | 'grammar'
+  | 'grammar_lazy'
+  | 'grammar_from_chat_template'
+  | 'grammar_triggers'
+  | 'preserved_tokens'
+  | 'stop'
+> & {
+  prompt: string
+  /** The audio as staged in the runtime's virtual filesystem */
+  media_paths: string[]
+}
+
 export type LoraAdapter = {
   path: string
   scaled: number
@@ -705,6 +749,44 @@ export declare class LlamaContextWrapper {
     vision: boolean
     audio: boolean
   }
+  /**
+   * How this context transcribes speech; needs an audio projector
+   * (`initMultimodal`). Rejects when audio input is not enabled.
+   */
+  getASRCapabilities(): Promise<ASRCapabilities>
+  /**
+   * Format a speech-to-text request (e.g. Qwen3-ASR, Cohere Transcribe) for
+   * `completion()` / `parallel.completion()`, the way llama.cpp's server
+   * `/v1/audio/transcriptions` builds it from the model's ASR preset:
+   *
+   * ```ts
+   * const { completionParams } = await ctx.getFormattedASRCompletion({ audio })
+   * const { content } = await ctx.completion({ ...completionParams, temperature: 0 })
+   * ```
+   *
+   * The result's `content` is the transcript; what the model reports besides
+   * it (e.g. Qwen3-ASR's detected language) is in `reasoning_content`. Some
+   * models start the transcript with a space; trim it if needed.
+   *
+   * Long audio on an encoder-decoder model is the caller's to split, see
+   * `getASRCapabilities().maxSegmentSeconds`.
+   *
+   * - `audio` — a URL, `data:` URI, `Blob`, `ArrayBuffer` or typed array (wav / mp3).
+   * - `language` — language code, e.g. `'en'`; models that detect the
+   *   language ignore it or take it as a hint.
+   * - `prompt` — context such as names and terms for models that take it;
+   *   for the others, it replaces the model's default instruction. Cohere
+   *   Transcribe takes neither and ignores it.
+   */
+  getFormattedASRCompletion(options: {
+    audio: LlamaMediaSource
+    language?: string
+    prompt?: string
+  }): Promise<{
+    prompt: string
+    media_paths: string[]
+    completionParams: ASRCompletionParams
+  }>
   clearCache(clearData?: boolean): void
   bench(pp: number, tg: number, pl: number, nr: number): Promise<BenchResult>
 }

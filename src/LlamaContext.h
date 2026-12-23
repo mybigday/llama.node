@@ -60,6 +60,10 @@ private:
   Napi::Value GetMultimodalSupport(const Napi::CallbackInfo &info);
   void ReleaseMultimodal(const Napi::CallbackInfo &info);
 
+  // Speech-to-text methods
+  Napi::Value GetASRCapabilities(const Napi::CallbackInfo &info);
+  Napi::Value GetASRPrompt(const Napi::CallbackInfo &info);
+
   // TTS methods
   Napi::Value InitVocoder(const Napi::CallbackInfo &info);
   void ReleaseVocoder(const Napi::CallbackInfo &info);

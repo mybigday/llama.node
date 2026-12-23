@@ -10,6 +10,7 @@ llama.node is a Node.js binding for llama.cpp, designed to maintain API compatib
 - LoRA adapters for model fine-tuning
 - Session save/load for context persistence
 - Embeddings and reranking capabilities
+- Speech-to-text (`getFormattedASRCompletion()`) with ASR models through an audio projector
 - Typed decision models (`decide()`): `choice` / `score` / `noul` answers with calibrated probabilities
 
 ## Architecture

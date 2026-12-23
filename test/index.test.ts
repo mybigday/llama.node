@@ -737,3 +737,37 @@ test('clearCache', async () => {
 
   await model.release()
 })
+
+test('dynamic temperature changes the candidate probabilities', async () => {
+  const model = await loadModel({
+    model: path.resolve(__dirname, './tiny-random-llama.gguf'),
+    n_gpu_layers: 0,
+  })
+  try {
+    const topProb = async (params: {
+      dynatemp_range?: number
+      dynatemp_exponent?: number
+    }) => {
+      const result = await model.completion({
+        prompt: 'Once upon a time',
+        temperature: 1,
+        top_k: 4,
+        n_predict: 1,
+        n_probs: 4,
+        seed: 0,
+        ...params,
+      })
+      return result.completion_probabilities![0]!.probs[0]!.prob
+    }
+    const plain = await topProb({})
+    const dynamic = await topProb({ dynatemp_range: 0.9 })
+    expect(dynamic).not.toBe(plain)
+    expect(
+      await topProb({ dynatemp_range: 0.9, dynatemp_exponent: 8 }),
+    ).not.toBe(dynamic)
+    // Read per request: leaving it out turns it off again
+    expect(await topProb({})).toBe(plain)
+  } finally {
+    await model.release()
+  }
+})

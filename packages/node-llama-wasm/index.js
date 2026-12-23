@@ -1566,6 +1566,59 @@ export class LlamaContextWrapper {
       audio: false,
     }
   }
+  async getASRCapabilities() {
+    return this.action('asr_capabilities')
+  }
+  async getFormattedASRCompletion({ audio, language, prompt }) {
+    // The staged path stays valid for completion(), which then reuses the file
+    const [path] = await writeMediaSources(this.mod, [audio], this.downloadOptions)
+    const preset = this.action('asr_prompt', { audio: path, language, prompt })
+
+    // Same part type as llama.cpp's server: a 'text' part would be joined to
+    // the instruction with a newline.
+    const marker = { type: 'media_marker', text: MTMD_DEFAULT_MEDIA_MARKER }
+    const text = preset.user ? [{ type: 'text', text: preset.user }] : []
+    const messages = []
+    if (preset.system) messages.push({ role: 'system', content: preset.system })
+    messages.push({
+      role: 'user',
+      content: preset.media_first ? [marker, ...text] : [...text, marker],
+    })
+
+    const formatted = this.getFormattedChat(messages, undefined, {
+      reasoning_format: 'auto',
+    })
+    const completionParams = {
+      prompt: formatted.prompt,
+      media_paths: [path],
+      reasoning_format: 'auto',
+    }
+    if (formatted.type === 'jinja') {
+      Object.assign(completionParams, {
+        chat_format: formatted.chat_format,
+        chat_parser: formatted.chat_parser,
+        generation_prompt: formatted.generation_prompt,
+        thinking_forced_open: formatted.thinking_forced_open,
+        thinking_start_tag: formatted.thinking_start_tag,
+        thinking_end_tag: formatted.thinking_end_tag,
+        preserved_tokens: formatted.preserved_tokens,
+        stop: formatted.additional_stops,
+      })
+      if (formatted.grammar) {
+        Object.assign(completionParams, {
+          grammar: formatted.grammar,
+          grammar_lazy: formatted.grammar_lazy,
+          grammar_from_chat_template: true,
+          grammar_triggers: formatted.grammar_triggers,
+        })
+      }
+    }
+    return {
+      prompt: completionParams.prompt,
+      media_paths: completionParams.media_paths,
+      completionParams,
+    }
+  }
   initVocoder() {
     unsupported('TTS vocoder')
   }
@@ -1889,6 +1942,16 @@ class LlamaWorkerContextWrapper {
 
   getMultimodalSupport() {
     return this.multimodalSupport
+  }
+
+  async getASRCapabilities() {
+    await this.takeQueuedMutationError()
+    return this.enqueueWorker('getASRCapabilities')
+  }
+
+  async getFormattedASRCompletion(options) {
+    await this.takeQueuedMutationError()
+    return this.enqueueWorker('getFormattedASRCompletion', [options])
   }
 
   initVocoder() {
