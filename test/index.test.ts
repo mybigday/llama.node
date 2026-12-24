@@ -311,36 +311,40 @@ test('formats FunctionGemma tool calls', async () => {
 
 test('completion treats an omitted tool_choice as auto', async () => {
   const model = await loadModel({
-    model: path.resolve(__dirname, './Qwen3-0.6B-Q6_K.gguf'),
+    model: path.resolve(__dirname, './tiny-random-llama.gguf'),
     n_ctx: 1024,
     n_gpu_layers: 0,
   })
   try {
-    const messages = [{ role: 'user', content: 'What time is it?' }]
-    const tools = [
-      {
-        type: 'function' as const,
-        function: {
-          name: 'get_time',
-          description: 'Returns the current time.',
-          parameters: { type: 'object', properties: {} },
+    const options = {
+      // Minimal template that selects the specialized FunctionGemma parser.
+      chat_template:
+        '{# <start_function_call>call:name{}<end_function_call> #}' +
+        '{% for message in messages %}{{ message.role }}: ' +
+        '{{ message.content }}\n{% endfor %}',
+      messages: [{ role: 'user', content: 'What time is it?' }],
+      tools: [
+        {
+          type: 'function' as const,
+          function: {
+            name: 'get_time',
+            description: 'Returns the current time.',
+            parameters: { type: 'object', properties: {} },
+          },
         },
-      },
-    ]
-    const countTokens = async (tool_choice: string) => {
-      const { prompt } = model.getFormattedChat(messages, undefined, {
-        tools,
-        tool_choice,
-      })
-      return (await model.tokenize(prompt)).tokens.length
+      ],
+      n_predict: 1,
+      temperature: 0,
     }
-    const auto = await countTokens('auto')
+    const promptTokens = async (tool_choice?: string) => {
+      await model.clearCache()
+      const result = await model.completion({ ...options, tool_choice })
+      return result.timings.prompt_n
+    }
+    const auto = await promptTokens('auto')
     // llama.cpp tells the model that tools are disabled when it is 'none'
-    expect(await countTokens('none')).toBeGreaterThan(auto)
-
-    const options = { messages, tools, n_predict: 1, temperature: 0 }
-    const result = await model.completion(options)
-    expect(result.timings.prompt_n).toBe(auto)
+    expect(await promptTokens('none')).toBeGreaterThan(auto)
+    expect(await promptTokens()).toBe(auto)
 
     await model.parallel.enable({ n_parallel: 1 })
     const { promise } = await model.parallel.completion(options)
