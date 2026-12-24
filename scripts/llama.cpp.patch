@@ -43,7 +43,7 @@ index feb077dc..b69f4efa 100644
  
  analyze_reasoning::analyze_reasoning(const common_chat_template & tmpl, bool supports_tools)
 diff --git a/src/llama.rn/vendor/llama.cpp/common/chat.cpp b/src/llama.rn/vendor/llama.cpp/common/chat.cpp
-index 9ecc9b2d..0c0323cc 100644
+index dc8879db..e38642c5 100644
 --- a/src/llama.rn/vendor/llama.cpp/common/chat.cpp
 +++ b/src/llama.rn/vendor/llama.cpp/common/chat.cpp
 @@ -38,11 +38,22 @@ using json = common_json;
@@ -171,7 +171,7 @@ index fd332def..a077de6b 100644
              auto & entry = queue[tail];
              entry.is_end = true;
 diff --git a/src/llama.rn/vendor/llama.cpp/common/parsers/sources.cmake b/src/llama.rn/vendor/llama.cpp/common/parsers/sources.cmake
-index 9a7b66ea..44afd89b 100644
+index 85631b0f..2288e266 100644
 --- a/src/llama.rn/vendor/llama.cpp/common/parsers/sources.cmake
 +++ b/src/llama.rn/vendor/llama.cpp/common/parsers/sources.cmake
 @@ -6,6 +6,7 @@ set(LLAMA_CHAT_PARSERS_SOURCES

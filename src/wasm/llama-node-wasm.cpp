@@ -657,7 +657,7 @@ common_chat_params format_jinja_chat(
   return g_ctx->getFormattedChatWithJinja(
       messages.dump(), opt_string(options, "chat_template"), json_schema,
       tools_str, opt<bool>(options, "parallel_tool_calls", false),
-      opt_string(options, "tool_choice", "none"),
+      opt_string(options, "tool_choice"),
       opt<bool>(options, "enable_thinking", true), reasoning_format,
       opt<bool>(options, "add_generation_prompt", true),
       opt_string(options, "now"), kwargs,
