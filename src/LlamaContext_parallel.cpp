@@ -284,7 +284,7 @@ Napi::Value LlamaContext::QueueCompletion(const Napi::CallbackInfo &info) {
       auto parallel_tool_calls =
           get_option<bool>(options, "parallel_tool_calls", false);
       auto tool_choice =
-          get_option<std::string>(options, "tool_choice", "none");
+          get_option<std::string>(options, "tool_choice", "");
       auto enable_thinking = get_option<bool>(options, "enable_thinking", true);
       auto reasoning_format = get_option<std::string>(options, "reasoning_format", "none");
       auto add_generation_prompt = get_option<bool>(options, "add_generation_prompt", true);

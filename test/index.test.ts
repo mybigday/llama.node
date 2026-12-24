@@ -309,6 +309,51 @@ test('formats FunctionGemma tool calls', async () => {
   }
 })
 
+test('completion treats an omitted tool_choice as auto', async () => {
+  const model = await loadModel({
+    model: path.resolve(__dirname, './tiny-random-llama.gguf'),
+    n_ctx: 1024,
+    n_gpu_layers: 0,
+  })
+  try {
+    const options = {
+      // Minimal template that selects the specialized FunctionGemma parser.
+      chat_template:
+        '{# <start_function_call>call:name{}<end_function_call> #}' +
+        '{% for message in messages %}{{ message.role }}: ' +
+        '{{ message.content }}\n{% endfor %}',
+      messages: [{ role: 'user', content: 'What time is it?' }],
+      tools: [
+        {
+          type: 'function' as const,
+          function: {
+            name: 'get_time',
+            description: 'Returns the current time.',
+            parameters: { type: 'object', properties: {} },
+          },
+        },
+      ],
+      n_predict: 1,
+      temperature: 0,
+    }
+    const promptTokens = async (tool_choice?: string) => {
+      await model.clearCache()
+      const result = await model.completion({ ...options, tool_choice })
+      return result.timings.prompt_n
+    }
+    const auto = await promptTokens('auto')
+    // llama.cpp tells the model that tools are disabled when it is 'none'
+    expect(await promptTokens('none')).toBeGreaterThan(auto)
+    expect(await promptTokens()).toBe(auto)
+
+    await model.parallel.enable({ n_parallel: 1 })
+    const { promise } = await model.parallel.completion(options)
+    expect((await promise).timings.prompt_n).toBe(auto)
+  } finally {
+    await model.release()
+  }
+})
+
 test('completion accepts thinking budget params', async () => {
   const model = await loadModel({
     model: path.resolve(__dirname, './tiny-random-llama.gguf'),
